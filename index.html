@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172554">
+<meta name="description" content="ثبت ساعت کار برای دو نفر با تاریخ شمسی؛ قابل استفاده پس از نصب به‌صورت آفلاین.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>ثبت ساعت کار دو نفره</title>
+<style>
+:root{color-scheme:light;--navy:#172554;--blue:#2563eb;--bg:#f3f6fb;--card:#fff;--text:#172033;--muted:#64748b;--line:#e2e8f0;--danger:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.7;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:5;color:white;background:linear-gradient(135deg,#172554,#1d4ed8);padding:calc(14px + env(safe-area-inset-top)) 16px 16px;box-shadow:0 5px 18px #17255422}
+.top-inner,main{width:min(100%,650px);margin-inline:auto}
+.app-name{margin:0 0 8px;font-size:15px;opacity:.85;font-weight:700}
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.total-box{background:#ffffff17;border:1px solid #ffffff30;border-radius:14px;padding:9px 11px}
+.total-label{font-size:12px;opacity:.85}
+.total-value{font-size:clamp(18px,5vw,25px);font-weight:800;white-space:nowrap}
+main{padding:16px 13px 28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;margin-bottom:15px;box-shadow:0 5px 18px #0f172a08}
+h2{font-size:18px;margin:0 0 13px}
+.field{margin-bottom:12px}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+input,select{width:100%;min-height:49px;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;background:#fff;color:var(--text);font:inherit;font-size:16px;outline:none}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb1c}
+.time-fields{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+button{border:0;border-radius:12px;min-height:47px;padding:9px 15px;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98)}
+.primary{width:100%;color:white;background:var(--blue);margin-top:4px}
+.delete-one{color:#b91c1c;background:#fee2e2;min-height:39px;padding:5px 12px;font-size:14px;flex-shrink:0}
+.danger-all{width:100%;color:#b91c1c;background:#fff;border:1px solid #fecaca}
+.person-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.person-pill{border-radius:12px;padding:9px 11px;background:#eff6ff}
+.person-pill.second{background:#f5f3ff}
+.person-pill strong{display:block;font-size:13px;color:var(--muted)}
+.person-pill span{font-size:17px;font-weight:800}
+.records-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.count{color:var(--muted);font-size:13px;white-space:nowrap}
+.record{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.record:last-child{border-bottom:0;padding-bottom:0}
+.record-date{font-weight:700;font-size:14px}
+.record-person{display:inline-block;margin-inline-start:5px;padding:1px 7px;border-radius:7px;background:#dbeafe;color:#1d4ed8;font-size:11px}
+.record-person.second{background:#ede9fe;color:#6d28d9}
+.record-time{color:var(--muted);font-size:13px;margin-top:2px}
+.empty{color:var(--muted);text-align:center;padding:17px 4px 8px;font-size:14px}
+.note{color:var(--muted);font-size:12px;margin:12px 2px 0}
+.toast{min-height:22px;color:#166534;font-size:13px;margin-top:8px;text-align:center}
+@media(min-width:520px){main{padding-top:22px}.card{padding:21px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner">
+<p class="app-name">ثبت ساعت کار دو نفره</p>
+<div class="totals">
+  <div class="total-box"><div class="total-label">مجموع نفر اول</div><div id="totalOne" class="total-value" aria-live="polite">۰ ساعت و ۰ دقیقه</div></div>
+  <div class="total-box"><div class="total-label">مجموع نفر دوم</div><div id="totalTwo" class="total-value" aria-live="polite">۰ ساعت و ۰ دقیقه</div></div>
+</div>
+</div></header>
+<main>
+<section class="card">
+<h2>ثبت کارکرد جدید</h2>
+<form id="entryForm">
+<div class="field"><label for="person">انتخاب شخص</label>
+<select id="person" required><option value="1">نفر اول</option><option value="2">نفر دوم</option></select></div>
+<div class="field"><label for="jalaliDate">تاریخ شمسی (مثلاً ۱۴۰۵/۰۹/۰۶)</label>
+<input id="jalaliDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۰۶" autocomplete="off" required></div>
+<div class="time-fields">
+<div class="field"><label for="hours">ساعت (۰ تا ۲۳)</label><input id="hours" type="number" inputmode="numeric" min="0" max="23" step="1" placeholder="مثلاً ۸" required></div>
+<div class="field"><label for="minutes">دقیقه (۰ تا ۵۹)</label><input id="minutes" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="مثلاً ۳۰" required></div>
+</div>
+<button class="primary" type="submit">افزودن</button><div id="message" class="toast" role="status"></div>
+</form>
+</section>
+<section class="card">
+<div class="records-head"><h2>سوابق ثبت‌شده</h2><span id="recordCount" class="count">۰ رکورد</span></div>
+<div class="person-summary">
+<div class="person-pill"><strong>رکوردهای نفر اول</strong><span id="countOne">۰</span></div>
+<div class="person-pill second"><strong>رکوردهای نفر دوم</strong><span id="countTwo">۰</span></div>
+</div>
+<div id="recordsList"></div>
+</section>
+<button id="clearAll" class="danger-all" type="button">پاک کردن همه رکوردها</button>
+<p class="note">اطلاعات هر دو نفر در حافظه همین مرورگر ذخیره می‌شود. با پاک کردن داده‌های مرورگر ممکن است سوابق حذف شوند.</p>
+</main>
+<script>
+(() => {
+"use strict";
+const STORAGE_KEY="daily-work-hours-two-people-v2";
+const $=id=>document.getElementById(id);
+const form=$("entryForm"),dateInput=$("jalaliDate"),hoursInput=$("hours"),minutesInput=$("minutes"),message=$("message");
+const faNumber=n=>new Intl.NumberFormat("fa-IR").format(n);
+const latinDigits=s=>String(s).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+function div(a,b){return Math.floor(a/b)}
+function jalaliToGregorian(jy,jm,jd){
+ jy=Number(jy);jm=Number(jm);jd=Number(jd);
+ if(jy<1200||jy>1600||jm<1||jm>12||jd<1||jd>31)return null;
+ let jy2=jy-(jy>=0?979:979),days=365*jy2+div(jy2,33)*8+div((jy2%33)+3,4)+78+jd;
+ days+=(jm<7?(jm-1)*31:(jm-7)*30+186);
+ let gy=400*div(days,146097)+1600;days%=146097;
+ if(days>36524){gy+=100*div(--days,36524);days%=36524;if(days>=365)days++}
+ gy+=4*div(days,1461);days%=1461;
+ if(days>365){gy+=div(days-1,365);days=(days-1)%365}
+ let gd=days+1;
+ const leap=(gy%4===0&&gy%100!==0)||gy%400===0;
+ const monthDays=[0,31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+ let gm=1;while(gm<=12&&gd>monthDays[gm]){gd-=monthDays[gm];gm++}
+ return {gy,gm,gd};
+}
+function gregorianToJalali(gy,gm,gd){
+ const gdm=[0,31,59,90,120,151,181,212,243,273,304,334];
+ let gy2=gm>2?gy+1:gy;
+ let days=355666+365*gy+div(gy2+3,4)-div(gy2+99,100)+div(gy2+399,400)+gd+gdm[gm-1];
+ let jy=-1595+33*div(days,12053);days%=12053;
+ jy+=4*div(days,1461);days%=1461;
+ if(days>365){jy+=div(days-1,365);days=(days-1)%365}
+ let jm, jd;
+ if(days<186){jm=1+div(days,31);jd=1+days%31}
+ else{jm=7+div(days-186,30);jd=1+(days-186)%30}
+ return {jy,jm,jd};
+}
+function todayJalali(){
+ const d=new Date(),j=gregorianToJalali(d.getFullYear(),d.getMonth()+1,d.getDate());
+ return `${j.jy}/${String(j.jm).padStart(2,"0")}/${String(j.jd).padStart(2,"0")}`;
+}
+function parseJalali(value){
+ const normalized=latinDigits(value.trim()).replace(/[.\-]/g,"/");
+ const m=normalized.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+ if(!m)return null;
+ const [_,y,mo,da]=m,gy=Number(y),jm=Number(mo),jd=Number(da);
+ const g=jalaliToGregorian(gy,jm,jd);
+ if(!g)return null;
+ const back=gregorianToJalali(g.gy,g.gm,g.gd);
+ if(back.jy!==gy||back.jm!==jm||back.jd!==jd)return null;
+ return {date:`${g.gy}-${String(g.gm).padStart(2,"0")}-${String(g.gd).padStart(2,"0")}`,jalali:`${gy}/${String(jm).padStart(2,"0")}/${String(jd).padStart(2,"0")}`};
+}
+function load(){
+ try{
+  const a=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+  if(!Array.isArray(a))return [];
+  return a.filter(x=>x&&typeof x.id==="string"&&(x.person===1||x.person===2)&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isInteger(x.hours)&&x.hours>=0&&x.hours<=23&&Number.isInteger(x.minutes)&&x.minutes>=0&&x.minutes<=59);
+ }catch(e){return []}
+}
+let records=load();
+function save(){
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(records));return true}
+ catch(e){message.textContent="ذخیره انجام نشد؛ فضای مرورگر را بررسی کنید.";return false}
+}
+function displayDate(iso){
+ const [y,m,d]=iso.split("-").map(Number),j=gregorianToJalali(y,m,d);
+ return `${faNumber(j.jy)}/${faNumber(String(j.jm).padStart(2,"0"))}/${faNumber(String(j.jd).padStart(2,"0"))}`;
+}
+function totalFor(person){
+ const sum=records.filter(r=>r.person===person).reduce((sum,r)=>sum+(r.hours*60+r.minutes),0);
+ return `${faNumber(Math.floor(sum/60))} ساعت و ${faNumber(sum%60)} دقیقه`;
+}
+function render(){
+ $("totalOne").textContent=totalFor(1);$("totalTwo").textContent=totalFor(2);
+ $("recordCount").textContent=`${faNumber(records.length)} رکورد`;
+ $("countOne").textContent=faNumber(records.filter(r=>r.person===1).length);
+ $("countTwo").textContent=faNumber(records.filter(r=>r.person===2).length);
+ const list=$("recordsList");list.replaceChildren();
+ if(!records.length){const e=document.createElement("div");e.className="empty";e.textContent="هنوز رکوردی ثبت نشده است.";list.append(e);return}
+ [...records].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).forEach(item=>{
+  const row=document.createElement("div");row.className="record";
+  const details=document.createElement("div");
+  const date=document.createElement("div");date.className="record-date";
+  const who=document.createElement("span");who.className="record-person"+(item.person===2?" second":"");who.textContent=item.person===1?"نفر اول":"نفر دوم";
+  date.append(document.createTextNode(displayDate(item.date)+" "),who);
+  const time=document.createElement("div");time.className="record-time";time.textContent=`${faNumber(item.hours)} ساعت و ${faNumber(item.minutes)} دقیقه`;
+  details.append(date,time);
+  const del=document.createElement("button");del.type="button";del.className="delete-one";del.textContent="حذف";
+  del.setAttribute("aria-label",`حذف رکورد ${item.person===1?"نفر اول":"نفر دوم"}`);
+  del.addEventListener("click",()=>{records=records.filter(r=>r.id!==item.id);save();render();message.textContent="رکورد حذف شد."});
+  row.append(details,del);list.append(row);
+ });
+}
+dateInput.value=todayJalali();
+form.addEventListener("submit",e=>{
+ e.preventDefault();message.textContent="";
+ const h=Number(hoursInput.value),m=Number(minutesInput.value),parsed=parseJalali(dateInput.value),person=Number($("person").value);
+ if(!parsed||!Number.isInteger(h)||h<0||h>23||!Number.isInteger(m)||m<0||m>59){
+  message.textContent="تاریخ شمسی معتبر مانند ۱۴۰۵/۰۹/۰۶ و ساعت و دقیقه صحیح وارد کنید.";return;
+ }
+ records.push({id:(crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random()}`),person,date:parsed.date,hours:h,minutes:m});
+ if(save()){render();hoursInput.value="";minutesInput.value="";dateInput.value=todayJalali();message.textContent="کارکرد با موفقیت ثبت شد.";hoursInput.focus()}
+});
+$("clearAll").addEventListener("click",()=>{
+ if(!records.length){message.textContent="رکوردی برای پاک کردن وجود ندارد.";return}
+ if(confirm("آیا مطمئن هستید که می‌خواهید تمام رکوردهای هر دو نفر پاک شوند؟")){records=[];save();render();message.textContent="همه رکوردها پاک شدند."}
+});
+render();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed:", err)));
+}
+</script>
+</body>
+</html>
